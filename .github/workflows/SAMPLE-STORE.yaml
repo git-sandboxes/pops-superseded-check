@@ -1,0 +1,24 @@
+# Stand-in store workflow: the same checkout, pin and superseded steps as the store templates, no build or upload
+name: SAMPLE-STORE
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prepare-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Skip a superseded run
+        id: superseded
+        env:
+          BRANCH_NAME: ${{ github.ref_name }}
+        run: python3 .github/scripts/store_build_guard.py superseded "$BRANCH_NAME"
+      - name: Build (stand-in)
+        if: steps.superseded.outputs.superseded != 'true'
+        run: echo "BUILD $(grep -m1 '^version:' version.yml)"
